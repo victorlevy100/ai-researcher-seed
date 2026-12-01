@@ -42,6 +42,26 @@ Note que o caminho do provider usa o **número** do projeto (ex.: `473939301392`
 
 `.firebaserc` também precisa do seu project id (`"default": "<seu-project-id>"`) — é lido pelo Firebase CLI localmente; o `deploy.yml` já passa `--project` explícito e não depende dele.
 
+## Trocar o repositório que pode fazer deploy
+
+A Workload Identity Federation só aceita tokens do repositório GitHub gravado no provider. Se o workflow rodar de outro repositório (fork, repositório renomeado, projeto GCP reaproveitado), o `auth` do `deploy.yml` falha. São duas mudanças no GCP — o `deploy.yml` não muda:
+
+```bash
+NOVO=<dono>/<repositorio>
+ANTIGO=<dono>/<repositorio-antigo>
+POOL=projects/<numero-do-projeto>/locations/global/workloadIdentityPools/github-actions-pool
+SA=github-actions-deployer@<seu-project-id>.iam.gserviceaccount.com
+
+# 1. condição do provider
+gcloud iam workload-identity-pools providers update-oidc github-actions-provider   --workload-identity-pool=github-actions-pool --location=global --project=<seu-project-id>   --attribute-condition="assertion.repository=='$NOVO'"
+
+# 2. binding da service account de deploy (adiciona o novo, remove o antigo)
+gcloud iam service-accounts add-iam-policy-binding $SA --role=roles/iam.workloadIdentityUser   --member="principalSet://iam.googleapis.com/$POOL/attribute.repository/$NOVO"
+gcloud iam service-accounts remove-iam-policy-binding $SA --role=roles/iam.workloadIdentityUser   --member="principalSet://iam.googleapis.com/$POOL/attribute.repository/$ANTIGO"
+```
+
+As variáveis de repositório (`GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SERVICE_ACCOUNT`) são por repositório — recrie no novo com `gh variable set`.
+
 ## Bloco C — Deploy Zero
 
 Primeiro deploy real (`v1`) rodou verde ponta a ponta em `2026-08-08`: `apps/api` no Cloud Run (`ai-researcher-api`, `us-central1`) e `apps/web` no Firebase Hosting, via `.github/workflows/deploy.yml` autenticado por WIF.
@@ -49,7 +69,14 @@ Primeiro deploy real (`v1`) rodou verde ponta a ponta em `2026-08-08`: `apps/api
 Três problemas só apareceram rodando o workflow de verdade contra produção (não em teoria) — os três documentados nos commits do Bloco C:
 
 1. O bucket de staging padrão do Cloud Build (`gs://ai-researcher-capstone_cloudbuild`, criado com ACL legada na primeira vez que rodei `gcloud builds submit` manualmente no A.2) recusava acesso da service account de deploy mesmo depois de IAM binding no bucket e `serviceusage.serviceUsageConsumer` no projeto. Resolvido trocando a etapa de build por `docker build` + `docker push` direto no runner do GitHub Actions, sem depender do Cloud Build.
-2. A service account **de execução** do Cloud Run (`473939301392-compute@developer.gserviceaccount.com`, a padrão do Compute — diferente da service account *de deploy*) precisou de `secretmanager.secretAccessor` no secret `database-url` pra conseguir ler o próprio segredo em runtime.
+2. A service account **de execução** do Cloud Run (`<numero-do-projeto>-compute@developer.gserviceaccount.com`, a padrão do Compute — diferente da service account *de deploy*) precisou de duas permissões que ninguém concede por padrão: `secretmanager.secretAccessor` **no secret `database-url`** (pra ler o segredo em runtime) e `cloudsql.client` **no projeto** (pra conectar via `--add-cloudsql-instances`). Sem elas, o primeiro deploy falha com `Permission denied on secret ... for Revision service account`. Em projeto novo isso acontece de novo — conceda antes do primeiro push na `main`:
+
+   ```bash
+   RUNTIME_SA="$(gcloud projects describe <seu-project-id> --format='value(projectNumber)')-compute@developer.gserviceaccount.com"
+   gcloud secrets add-iam-policy-binding database-url --project=<seu-project-id>      --member="serviceAccount:$RUNTIME_SA" --role=roles/secretmanager.secretAccessor
+   gcloud projects add-iam-policy-binding <seu-project-id>      --member="serviceAccount:$RUNTIME_SA" --role=roles/cloudsql.client --condition=None
+   ```
+
 3. `pnpm --filter @hero/web build` no job de deploy pulava o Turborepo e nunca buildava `@hero/contracts` primeiro — corrigido usando `pnpm turbo run build --filter=@hero/web`, que respeita `dependsOn: ["^build"]`.
 
 **Cloud Run público:** liberado via `gcloud run services add-iam-policy-binding ai-researcher-api --region=us-central1 --member=allUsers --role=roles/run.invoker` em `2026-08-08`, depois de confirmar explicitamente — é exposição real pra internet inteira, não algo pra seguir o plano sem checar. Risco aceito nesse estágio porque a única rota é `/api/health` (barata, sem custo de LLM); rate limiting e alerta de abuso entram no Bloco G, antes do `/chat` (Bloco D) trazer custo de verdade por requisição. `pnpm capstone:check --url https://ai-researcher-capstone.web.app` confirma 3/3.
