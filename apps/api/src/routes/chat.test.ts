@@ -22,7 +22,10 @@ function lerEventos(payload: string) {
     .filter(Boolean)
     .map((bloco) => {
       const [linhaEvento, linhaDados] = bloco.split('\n');
-      return { event: linhaEvento!.replace('event: ', ''), data: JSON.parse(linhaDados!.replace('data: ', '')) };
+      return {
+        event: linhaEvento!.replace('event: ', ''),
+        data: JSON.parse(linhaDados!.replace('data: ', '')),
+      };
     });
 }
 
@@ -30,7 +33,14 @@ const chunksCompletos: GraphChunk[] = [
   {
     retrieve: {
       documents: [
-        { origem: 'corpus', ticker: 'PETR4', period: '2T25', sourceUrl: 'https://cvm/petr4', paragraph: 'longo', similaridade: 0.9 },
+        {
+          origem: 'corpus',
+          ticker: 'PETR4',
+          period: '2T25',
+          sourceUrl: 'https://cvm/petr4',
+          paragraph: 'longo',
+          similaridade: 0.9,
+        },
       ],
     },
   },
@@ -43,15 +53,33 @@ describe('POST /api/chat', () => {
   it('transmite um evento por nó concluído, com os headers de SSE', async () => {
     const app = build({ getGraph: grafoFake(chunksCompletos) });
 
-    const response = await app.inject({ method: 'POST', url: '/api/chat', payload: { question: 'Por que o lucro caiu?' } });
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/chat',
+      payload: { question: 'Por que o lucro caiu?' },
+    });
 
     expect(response.statusCode).toBe(200);
     expect(response.headers['content-type']).toBe('text/event-stream');
     expect(response.headers['cache-control']).toBe('no-cache, no-transform');
     expect(response.headers['connection']).toBe('keep-alive');
     expect(lerEventos(response.payload)).toEqual([
-      { event: 'retrieve', data: { type: 'retrieve', documents: [{ origem: 'corpus', titulo: 'PETR4 2T25', sourceUrl: 'https://cvm/petr4' }] } },
-      { event: 'grade', data: { type: 'grade', sufficient: false, missingAspects: ['motivo da queda'], iterations: 1 } },
+      {
+        event: 'retrieve',
+        data: {
+          type: 'retrieve',
+          documents: [{ origem: 'corpus', titulo: 'PETR4 2T25', sourceUrl: 'https://cvm/petr4' }],
+        },
+      },
+      {
+        event: 'grade',
+        data: {
+          type: 'grade',
+          sufficient: false,
+          missingAspects: ['motivo da queda'],
+          iterations: 1,
+        },
+      },
       { event: 'webSearch', data: { type: 'webSearch' } },
       { event: 'answer', data: { type: 'answer', answer: 'Resposta final.' } },
     ]);
@@ -68,15 +96,25 @@ describe('POST /api/chat', () => {
     });
     const app = build({ getGraph });
 
-    await app.inject({ method: 'POST', url: '/api/chat', payload: { question: '  Qual o lucro?  ' } });
+    await app.inject({
+      method: 'POST',
+      url: '/api/chat',
+      payload: { question: '  Qual o lucro?  ' },
+    });
 
     expect(recebidas).toEqual(['Qual o lucro?']);
   });
 
   it('escreve um evento de erro e encerra a conexão quando o grafo falha no meio do stream', async () => {
-    const app = build({ getGraph: grafoFake([chunksCompletos[0]!], new Error('Vertex fora do ar')) });
+    const app = build({
+      getGraph: grafoFake([chunksCompletos[0]!], new Error('Vertex fora do ar')),
+    });
 
-    const response = await app.inject({ method: 'POST', url: '/api/chat', payload: { question: 'pergunta' } });
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/chat',
+      payload: { question: 'pergunta' },
+    });
 
     expect(response.statusCode).toBe(200);
     const eventos = lerEventos(response.payload);
@@ -91,7 +129,11 @@ describe('POST /api/chat', () => {
     };
     const app = build({ getGraph });
 
-    const response = await app.inject({ method: 'POST', url: '/api/chat', payload: { question: 'pergunta' } });
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/chat',
+      payload: { question: 'pergunta' },
+    });
 
     expect(lerEventos(response.payload).map((e) => e.event)).toEqual(['error']);
     expect(response.payload).not.toContain('DATABASE_URL');
@@ -105,7 +147,11 @@ describe('POST /api/chat', () => {
     };
     const app = build({ getGraph });
 
-    const response = await app.inject({ method: 'POST', url: '/api/chat', payload: { question: '' } });
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/chat',
+      payload: { question: '' },
+    });
 
     expect(response.statusCode).toBe(400);
     expect(response.headers['content-type']).toContain('application/problem+json');
@@ -121,9 +167,16 @@ describe('traduzirChunk', () => {
 
   it('resume documentos web pelo título', () => {
     const [evento] = traduzirChunk({
-      retrieve: { documents: [{ origem: 'web', title: 'Notícia', sourceUrl: 'https://x/n', content: 'texto' }] },
+      retrieve: {
+        documents: [
+          { origem: 'web', title: 'Notícia', sourceUrl: 'https://x/n', content: 'texto' },
+        ],
+      },
     });
 
-    expect(evento).toEqual({ type: 'retrieve', documents: [{ origem: 'web', titulo: 'Notícia', sourceUrl: 'https://x/n' }] });
+    expect(evento).toEqual({
+      type: 'retrieve',
+      documents: [{ origem: 'web', titulo: 'Notícia', sourceUrl: 'https://x/n' }],
+    });
   });
 });

@@ -44,7 +44,9 @@ export function conferirEmbeddings(textos: string[], vetores: number[][]): void 
   }
   for (const vetor of vetores) {
     if (vetor.length !== DIMENSOES_EMBEDDING) {
-      throw new Error(`Embedding com ${vetor.length} dimensões; a coluna espera ${DIMENSOES_EMBEDDING}.`);
+      throw new Error(
+        `Embedding com ${vetor.length} dimensões; a coluna espera ${DIMENSOES_EMBEDDING}.`,
+      );
     }
   }
 }

@@ -1,4 +1,8 @@
-import { TOP_K_PADRAO, type BuscarSimilares, type DocumentoRecuperado } from '../db/retrieve-similar.js';
+import {
+  TOP_K_PADRAO,
+  type BuscarSimilares,
+  type DocumentoRecuperado,
+} from '../db/retrieve-similar.js';
 
 // O que o nó precisa de um cliente de embeddings: transformar a pergunta em vetor.
 // VertexAIEmbeddings já tem este método; nos testes basta um objeto com ele.

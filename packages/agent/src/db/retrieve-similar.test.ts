@@ -25,7 +25,13 @@ const web = (similaridade: number): DocumentoRecuperado => ({
 
 describe('combinarPorSimilaridade', () => {
   it('mistura corpus e web ordenando só pela similaridade', () => {
-    const resultado = combinarPorSimilaridade([[corpus(0.7), corpus(0.5)], [web(0.9), web(0.6)]], 10);
+    const resultado = combinarPorSimilaridade(
+      [
+        [corpus(0.7), corpus(0.5)],
+        [web(0.9), web(0.6)],
+      ],
+      10,
+    );
 
     expect(resultado.map((d) => [d.origem, d.similaridade])).toEqual([
       ['web', 0.9],

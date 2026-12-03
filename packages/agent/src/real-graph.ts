@@ -48,7 +48,9 @@ function extrairTexto(conteudo: unknown): string {
   if (typeof conteudo === 'string') return conteudo;
   if (!Array.isArray(conteudo)) return '';
   return conteudo
-    .map((parte) => (typeof parte === 'string' ? parte : ((parte as { text?: unknown }).text ?? '')))
+    .map((parte) =>
+      typeof parte === 'string' ? parte : ((parte as { text?: unknown }).text ?? ''),
+    )
     .filter((texto): texto is string => typeof texto === 'string')
     .join('');
 }
@@ -77,7 +79,11 @@ async function construirGrafoReal(): Promise<Grafo> {
     apiKey,
   }).withStructuredOutput(gradeResult);
 
-  const llmResposta = new ChatGoogleGenerativeAI({ model: exigir('MODEL_ANSWER'), temperature: 0, apiKey });
+  const llmResposta = new ChatGoogleGenerativeAI({
+    model: exigir('MODEL_ANSWER'),
+    temperature: 0,
+    apiKey,
+  });
   const geradorDeTexto: GeradorDeTexto = {
     invoke: async (prompt) => extrairTexto((await llmResposta.invoke(prompt)).content),
   };
@@ -106,7 +112,10 @@ async function construirGrafoReal(): Promise<Grafo> {
     stream: async function* ({ question }) {
       let estadoFinal: ResearchStateType | undefined;
 
-      for await (const [modo, chunk] of await grafo.stream({ question }, { streamMode: ['updates', 'values'] })) {
+      for await (const [modo, chunk] of await grafo.stream(
+        { question },
+        { streamMode: ['updates', 'values'] },
+      )) {
         if (modo === 'updates') yield chunk as GraphChunk;
         else estadoFinal = chunk as ResearchStateType;
       }

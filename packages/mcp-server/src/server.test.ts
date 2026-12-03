@@ -19,7 +19,10 @@ describe('servidor MCP', () => {
   });
 
   it('expõe uma única tool, perguntar, com descrição de domínio e guardrail', async () => {
-    const cliente = await conectar(async () => ({ invoke: async () => ({ answer: '' }), stream: async function* () {} }));
+    const cliente = await conectar(async () => ({
+      invoke: async () => ({ answer: '' }),
+      stream: async function* () {},
+    }));
 
     const { tools } = await cliente.listTools();
 
@@ -33,21 +36,32 @@ describe('servidor MCP', () => {
     const invoke = vi.fn(async () => ({ answer: 'Receita de R$ 26,7 bilhões no 2T25 [1].' }));
     const cliente = await conectar(async () => ({ invoke, stream: async function* () {} }));
 
-    const resultado = await cliente.callTool({ name: 'perguntar', arguments: { pergunta: 'Qual a receita da PETR4?' } });
+    const resultado = await cliente.callTool({
+      name: 'perguntar',
+      arguments: { pergunta: 'Qual a receita da PETR4?' },
+    });
 
     expect(invoke).toHaveBeenCalledWith({ question: 'Qual a receita da PETR4?' });
     expect(resultado.isError).toBeFalsy();
-    expect(resultado.content).toEqual([{ type: 'text', text: 'Receita de R$ 26,7 bilhões no 2T25 [1].' }]);
+    expect(resultado.content).toEqual([
+      { type: 'text', text: 'Receita de R$ 26,7 bilhões no 2T25 [1].' },
+    ]);
   });
 
   it('não obtém o grafo ao criar o servidor, só na primeira pergunta', async () => {
-    const getGraph = vi.fn<GetGraph>(async () => ({ invoke: async () => ({ answer: 'ok' }), stream: async function* () {} }));
+    const getGraph = vi.fn<GetGraph>(async () => ({
+      invoke: async () => ({ answer: 'ok' }),
+      stream: async function* () {},
+    }));
     const cliente = await conectar(getGraph);
 
     await cliente.listTools();
     expect(getGraph).not.toHaveBeenCalled();
 
-    await cliente.callTool({ name: 'perguntar', arguments: { pergunta: 'Qual o lucro da VALE3?' } });
+    await cliente.callTool({
+      name: 'perguntar',
+      arguments: { pergunta: 'Qual o lucro da VALE3?' },
+    });
     expect(getGraph).toHaveBeenCalledTimes(1);
   });
 
@@ -60,7 +74,10 @@ describe('servidor MCP', () => {
       stream: async function* () {},
     }));
 
-    const resultado = await cliente.callTool({ name: 'perguntar', arguments: { pergunta: 'Qual o lucro da VALE3?' } });
+    const resultado = await cliente.callTool({
+      name: 'perguntar',
+      arguments: { pergunta: 'Qual o lucro da VALE3?' },
+    });
 
     expect(resultado.isError).toBe(true);
     expect(resultado.content).toEqual([{ type: 'text', text: MENSAGEM_DE_FALHA }]);
@@ -72,7 +89,10 @@ describe('servidor MCP', () => {
       throw new Error('DATABASE_URL não definida');
     });
 
-    const resultado = await cliente.callTool({ name: 'perguntar', arguments: { pergunta: 'Qual o lucro da VALE3?' } });
+    const resultado = await cliente.callTool({
+      name: 'perguntar',
+      arguments: { pergunta: 'Qual o lucro da VALE3?' },
+    });
 
     expect(resultado.isError).toBe(true);
     expect(JSON.stringify(resultado.content)).not.toContain('DATABASE_URL');

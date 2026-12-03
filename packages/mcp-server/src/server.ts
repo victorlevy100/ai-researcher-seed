@@ -17,7 +17,8 @@ export const DESCRICAO_PERGUNTAR = [
 
 // Mensagem genérica de propósito: detalhe de erro (stack, host do banco, resposta da Vertex)
 // não deve chegar ao cliente. O detalhe vai para o stderr.
-export const MENSAGEM_DE_FALHA = 'Não foi possível responder à pergunta agora. Tente novamente em instantes.';
+export const MENSAGEM_DE_FALHA =
+  'Não foi possível responder à pergunta agora. Tente novamente em instantes.';
 
 export function criarServidor(getGraph: GetGraph): McpServer {
   const servidor = new McpServer({ name: 'ai-researcher', version: '0.0.0' });
@@ -27,7 +28,10 @@ export function criarServidor(getGraph: GetGraph): McpServer {
     {
       description: DESCRICAO_PERGUNTAR,
       inputSchema: {
-        pergunta: z.string().min(1).describe('Pergunta em português sobre uma ou mais das 20 empresas da B3.'),
+        pergunta: z
+          .string()
+          .min(1)
+          .describe('Pergunta em português sobre uma ou mais das 20 empresas da B3.'),
       },
     },
     async ({ pergunta }) => {

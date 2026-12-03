@@ -25,7 +25,11 @@ describe('errorHandler', () => {
     expect(response.statusCode).toBe(400);
     expect(response.headers['content-type']).toContain('application/problem+json');
     const problema = problemDetailsSchema.parse(response.json());
-    expect(problema).toMatchObject({ type: 'about:blank', title: 'Requisição inválida', status: 400 });
+    expect(problema).toMatchObject({
+      type: 'about:blank',
+      title: 'Requisição inválida',
+      status: 400,
+    });
     expect(problema.detail).toContain('nome');
   });
 
@@ -47,7 +51,10 @@ describe('errorHandler', () => {
 
     expect(response.statusCode).toBe(500);
     expect(response.headers['content-type']).toContain('application/problem+json');
-    expect(problemDetailsSchema.parse(response.json())).toMatchObject({ title: 'Erro interno', status: 500 });
+    expect(problemDetailsSchema.parse(response.json())).toMatchObject({
+      title: 'Erro interno',
+      status: 500,
+    });
     expect(response.payload).not.toContain('hunter2');
     expect(response.payload).not.toContain('error-handler.test');
   });

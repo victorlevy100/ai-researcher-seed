@@ -59,7 +59,9 @@ function comoObjeto(valor: unknown): Record<string, unknown> {
 }
 
 function textos(valor: unknown): string[] {
-  return Array.isArray(valor) ? valor.filter((item): item is string => typeof item === 'string') : [];
+  return Array.isArray(valor)
+    ? valor.filter((item): item is string => typeof item === 'string')
+    : [];
 }
 
 function resumirDocumentos(valor: unknown): ResumoDocumento[] {
@@ -72,7 +74,11 @@ function resumirDocumentos(valor: unknown): ResumoDocumento[] {
     if (typeof d.sourceUrl !== 'string') continue;
 
     if (d.origem === 'corpus') {
-      resumos.push({ origem: 'corpus', titulo: `${String(d.ticker)} ${String(d.period)}`, sourceUrl: d.sourceUrl });
+      resumos.push({
+        origem: 'corpus',
+        titulo: `${String(d.ticker)} ${String(d.period)}`,
+        sourceUrl: d.sourceUrl,
+      });
     } else if (d.origem === 'web') {
       resumos.push({ origem: 'web', titulo: String(d.title), sourceUrl: d.sourceUrl });
     }

@@ -1,4 +1,14 @@
-import { bigint, date, index, pgTable, serial, text, timestamp, uniqueIndex, vector } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  date,
+  index,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+  uniqueIndex,
+  vector,
+} from 'drizzle-orm/pg-core';
 
 // O gemini-embedding-001 devolve 3072 dimensões por padrão; pedimos 768 explicitamente (ver seed/embeddings.ts).
 export const DIMENSOES_EMBEDDING = 768;
@@ -58,6 +68,9 @@ export const documentosWeb = pgTable(
   (tabela) => [
     // Para apagar os chunks antigos de uma URL antes de gravar a versão nova.
     index('documentos_web_source_url_idx').on(tabela.sourceUrl),
-    index('documentos_web_embedding_hnsw_idx').using('hnsw', tabela.embedding.op('vector_cosine_ops')),
+    index('documentos_web_embedding_hnsw_idx').using(
+      'hnsw',
+      tabela.embedding.op('vector_cosine_ops'),
+    ),
   ],
 );

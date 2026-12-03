@@ -40,7 +40,11 @@ describe('dividirEmChunks', () => {
 
 describe('baixarPagina', () => {
   it('devolve o HTML da resposta', async () => {
-    const fake: FetchDePagina = async () => ({ ok: true, status: 200, text: async () => '<p>oi</p>' });
+    const fake: FetchDePagina = async () => ({
+      ok: true,
+      status: 200,
+      text: async () => '<p>oi</p>',
+    });
 
     expect(await baixarPagina('https://exemplo.com', fake)).toBe('<p>oi</p>');
   });
@@ -53,7 +57,9 @@ describe('baixarPagina', () => {
 
   it('passa um sinal que aborta no timeout', async () => {
     const fake: FetchDePagina = (_url, { signal }) =>
-      new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+      new Promise((_resolve, reject) =>
+        signal.addEventListener('abort', () => reject(signal.reason)),
+      );
 
     await expect(baixarPagina('https://exemplo.com', fake, 20)).rejects.toThrow();
   });

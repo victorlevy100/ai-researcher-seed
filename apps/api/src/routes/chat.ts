@@ -45,7 +45,10 @@ const chatRoute: FastifyPluginAsync<ChatRouteOptions> = async (app, { getGraph }
       // Erro no meio do stream: o status 200 já foi enviado, então o erro vai como evento.
       request.log.error({ err: erro }, 'falha ao executar o grafo');
       if (!clienteDesconectou) {
-        escreverEvento(reply.raw, { type: 'error', message: 'Não foi possível concluir a resposta.' });
+        escreverEvento(reply.raw, {
+          type: 'error',
+          message: 'Não foi possível concluir a resposta.',
+        });
       }
     }
 

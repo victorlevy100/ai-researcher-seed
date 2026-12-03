@@ -52,7 +52,13 @@ describe('buildGraph', () => {
   it('faz o loop completo quando é insuficiente e depois suficiente', async () => {
     const { deps } = montarDeps([false, true]);
 
-    expect(await nosVisitados(deps)).toEqual(['retrieve', 'grade', 'webSearch', 'retrieve', 'grade']);
+    expect(await nosVisitados(deps)).toEqual([
+      'retrieve',
+      'grade',
+      'webSearch',
+      'retrieve',
+      'grade',
+    ]);
   });
 
   it('corta em MAX_ITERATIONS rodadas de grade mesmo que o LLM sempre diga insuficiente', async () => {
@@ -104,7 +110,9 @@ describe('buildGraph', () => {
       },
     };
 
-    const estado = await buildGraph(depsComBuscaQuebrada).invoke({ question: 'Qual o lucro da PETR4?' });
+    const estado = await buildGraph(depsComBuscaQuebrada).invoke({
+      question: 'Qual o lucro da PETR4?',
+    });
     const { answer } = await makeAnswerNode(llm)(estado);
 
     expect(tentativasDeBusca).toBeGreaterThan(0); // a busca foi tentada e falhou, não foi pulada
@@ -113,6 +121,8 @@ describe('buildGraph', () => {
     expect(estado.webChunks).toBe(0);
     expect(prompts[0]).toContain('INCOMPLETO'); // o answer foi avisado de que o contexto é parcial
     expect(answer).toContain('R$ 26,7 bilhões no 2T25 [1].');
-    expect(answer).toContain('- PETR4, 2T25 (data-base 30/06/2025): https://dados.cvm.gov.br/petr4-2t25');
+    expect(answer).toContain(
+      '- PETR4, 2T25 (data-base 30/06/2025): https://dados.cvm.gov.br/petr4-2t25',
+    );
   });
 });

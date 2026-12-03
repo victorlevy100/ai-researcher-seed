@@ -11,14 +11,22 @@ export type GeradorDeTexto = {
 };
 
 // O que o nó lê do estado e o que devolve. Subconjunto do futuro ResearchState.
-export type AnswerEntrada = { question: string; documents: DocumentoRecuperado[]; sufficient: boolean };
+export type AnswerEntrada = {
+  question: string;
+  documents: DocumentoRecuperado[];
+  sufficient: boolean;
+};
 export type AnswerSaida = { answer: string };
 
 // Nó `answer`: gera a resposta, passa pelo filtro de recomendação e anexa as fontes.
 export function makeAnswerNode(llm: GeradorDeTexto) {
   return async (state: AnswerEntrada): Promise<AnswerSaida> => {
     const textoLlm = await llm.invoke(
-      answerPrompt({ question: state.question, documents: state.documents, sufficient: state.sufficient }),
+      answerPrompt({
+        question: state.question,
+        documents: state.documents,
+        sufficient: state.sufficient,
+      }),
     );
 
     return { answer: formatarResposta(textoLlm, state.documents) };

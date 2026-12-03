@@ -24,7 +24,10 @@ async function conectar(url: string) {
   return cliente;
 }
 
-const grafoFake: GetGraph = async () => ({ invoke: async () => ({ answer: 'Receita de R$ 48,7 bilhões no 1T26 [1].' }), stream: async function* () {} });
+const grafoFake: GetGraph = async () => ({
+  invoke: async () => ({ answer: 'Receita de R$ 48,7 bilhões no 1T26 [1].' }),
+  stream: async function* () {},
+});
 
 describe('mcpHttpPlugin', () => {
   afterEach(async () => {
@@ -37,10 +40,15 @@ describe('mcpHttpPlugin', () => {
     const cliente = await conectar(await subir(grafoFake));
 
     const { tools } = await cliente.listTools();
-    const resultado = await cliente.callTool({ name: 'perguntar', arguments: { pergunta: 'Qual a receita da VALE?' } });
+    const resultado = await cliente.callTool({
+      name: 'perguntar',
+      arguments: { pergunta: 'Qual a receita da VALE?' },
+    });
 
     expect(tools.map((tool) => tool.name)).toEqual(['perguntar']);
-    expect(resultado.content).toEqual([{ type: 'text', text: 'Receita de R$ 48,7 bilhões no 1T26 [1].' }]);
+    expect(resultado.content).toEqual([
+      { type: 'text', text: 'Receita de R$ 48,7 bilhões no 1T26 [1].' },
+    ]);
   });
 
   it('funciona sob um prefixo, como no apps/api (/api/mcp)', async () => {
@@ -56,7 +64,10 @@ describe('mcpHttpPlugin', () => {
 
     const resposta = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+      },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
     });
     expect(resposta.status).toBe(200);
@@ -109,7 +120,9 @@ describe('mcpHttpPlugin', () => {
 describe('superfície pública do pacote', () => {
   it('index.ts só reexporta: não importa o bootstrap do stdio nem o servidor HTTP standalone', () => {
     const fonte = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
-    const imports = fonte.split('\n').filter((linha) => /^\s*(import|export)\b.*from\b/.test(linha));
+    const imports = fonte
+      .split('\n')
+      .filter((linha) => /^\s*(import|export)\b.*from\b/.test(linha));
 
     expect(imports.length).toBeGreaterThan(0);
     expect(imports.join('\n')).not.toMatch(/stdio|standalone/);

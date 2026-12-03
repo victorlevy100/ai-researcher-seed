@@ -23,7 +23,10 @@ function erroJsonRpc(code: number, message: string) {
 // não fazem sentido aqui e respondem 405.
 //
 // O prefixo fica por conta de quem registra: no apps/api vira /api/mcp, no standalone /mcp.
-export const mcpHttpPlugin: FastifyPluginAsync<McpHttpPluginOptions> = async (app, { getGraph }) => {
+export const mcpHttpPlugin: FastifyPluginAsync<McpHttpPluginOptions> = async (
+  app,
+  { getGraph },
+) => {
   app.post('/mcp', async (request, reply) => {
     const servidor = criarServidor(getGraph);
     // `sessionIdGenerator: undefined` é o que desliga as sessões. `enableJsonResponse` devolve
@@ -58,7 +61,12 @@ export const mcpHttpPlugin: FastifyPluginAsync<McpHttpPluginOptions> = async (ap
     reply
       .code(405)
       .header('Allow', 'POST')
-      .send(erroJsonRpc(-32000, 'Método não permitido: este servidor MCP é stateless e só aceita POST.'));
+      .send(
+        erroJsonRpc(
+          -32000,
+          'Método não permitido: este servidor MCP é stateless e só aceita POST.',
+        ),
+      );
   app.get('/mcp', naoPermitido);
   app.delete('/mcp', naoPermitido);
 };

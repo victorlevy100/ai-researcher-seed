@@ -15,7 +15,9 @@ describe('makeGoogleCustomSearchProvider', () => {
   it('faz GET com key, cx e q como query params', async () => {
     const fetchFake = stubFetch({ items: [] });
 
-    await makeGoogleCustomSearchProvider('chave-de-teste', 'cx-de-teste').search('lucro & receita da Vale');
+    await makeGoogleCustomSearchProvider('chave-de-teste', 'cx-de-teste').search(
+      'lucro & receita da Vale',
+    );
 
     expect(fetchFake).toHaveBeenCalledTimes(1);
     const [endereco] = fetchFake.mock.calls[0] as unknown as [string];
@@ -38,7 +40,12 @@ describe('makeGoogleCustomSearchProvider', () => {
   it('mapeia items[] para SearchResult[]', async () => {
     stubFetch({
       items: [
-        { title: 'Vale divulga resultado', snippet: 'Receita de R$ 40 bi.', link: 'https://exemplo.com/a', displayLink: 'exemplo.com' },
+        {
+          title: 'Vale divulga resultado',
+          snippet: 'Receita de R$ 40 bi.',
+          link: 'https://exemplo.com/a',
+          displayLink: 'exemplo.com',
+        },
         { title: 'Outra notícia', snippet: 'Texto.', link: 'https://exemplo.com/b' },
       ],
     });
@@ -46,7 +53,11 @@ describe('makeGoogleCustomSearchProvider', () => {
     const resultados = await makeGoogleCustomSearchProvider('k', 'cx').search('q');
 
     expect(resultados).toEqual([
-      { title: 'Vale divulga resultado', snippet: 'Receita de R$ 40 bi.', url: 'https://exemplo.com/a' },
+      {
+        title: 'Vale divulga resultado',
+        snippet: 'Receita de R$ 40 bi.',
+        url: 'https://exemplo.com/a',
+      },
       { title: 'Outra notícia', snippet: 'Texto.', url: 'https://exemplo.com/b' },
     ]);
   });

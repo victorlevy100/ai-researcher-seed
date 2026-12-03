@@ -5,7 +5,10 @@ import type { ProblemDetails } from '@hero/contracts';
 
 // Traduz um erro para o problema HTTP que o cliente vai ver.
 // É o único lugar da API que decide status e texto de erro: as rotas só deixam o erro subir.
-function paraProblema(erro: unknown): { problema: ProblemDetails; headers?: Record<string, string> } {
+function paraProblema(erro: unknown): {
+  problema: ProblemDetails;
+  headers?: Record<string, string>;
+} {
   if (erro instanceof ZodError) {
     return {
       problema: {
@@ -34,7 +37,12 @@ function paraProblema(erro: unknown): { problema: ProblemDetails; headers?: Reco
   const status = (erro as FastifyError).statusCode;
   if (status !== undefined && status >= 400 && status < 500) {
     return {
-      problema: { type: 'about:blank', title: 'Requisição inválida', status, detail: (erro as FastifyError).message },
+      problema: {
+        type: 'about:blank',
+        title: 'Requisição inválida',
+        status,
+        detail: (erro as FastifyError).message,
+      },
     };
   }
 
@@ -50,7 +58,11 @@ function paraProblema(erro: unknown): { problema: ProblemDetails; headers?: Reco
 }
 
 // Registrado uma única vez em `build()` com `app.setErrorHandler(errorHandler)`.
-export function errorHandler(erro: unknown, request: FastifyRequest, reply: FastifyReply): FastifyReply {
+export function errorHandler(
+  erro: unknown,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): FastifyReply {
   const { problema, headers } = paraProblema(erro);
 
   // O erro completo (com stack) só vai para o log; o cliente recebe apenas o problema.

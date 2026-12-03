@@ -6,7 +6,9 @@ import { conferirEmbeddings, criarEmbeddingsVertex, dividirEmLotes } from './emb
 import { gravarDocumentos } from './gravar.js';
 
 const TAMANHO_DO_LOTE = 10;
-const DIRETORIO_DO_CORPUS = fileURLToPath(new URL('../../../corpus/data/documentos/', import.meta.url));
+const DIRETORIO_DO_CORPUS = fileURLToPath(
+  new URL('../../../corpus/data/documentos/', import.meta.url),
+);
 
 async function main(): Promise<void> {
   if (!process.env.DATABASE_URL) {

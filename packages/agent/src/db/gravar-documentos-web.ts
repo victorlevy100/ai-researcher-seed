@@ -12,7 +12,10 @@ export type GravarDocumentosWeb = (linhas: NovoDocumentoWeb[]) => Promise<void>;
 // Grava os chunks. Antes, apaga os chunks já guardados das mesmas URLs: buscar a mesma
 // página de novo substitui a versão antiga em vez de duplicar (duplicata ocuparia vagas do top-k).
 // Os dois passos rodam numa transação, para uma falha no insert não deixar a URL sem chunk nenhum.
-export async function gravarDocumentosWeb(db: NodePgDatabase, linhas: NovoDocumentoWeb[]): Promise<void> {
+export async function gravarDocumentosWeb(
+  db: NodePgDatabase,
+  linhas: NovoDocumentoWeb[],
+): Promise<void> {
   if (linhas.length === 0) return;
 
   const urls = [...new Set(linhas.map((linha) => linha.sourceUrl))];

@@ -47,7 +47,9 @@ export type GraphDeps = {
 };
 
 // A decisão de rota vive na aresta, consumindo o que `grade` já produziu.
-export function rotaAposGrade(state: Pick<ResearchStateType, 'sufficient' | 'iterations'>): typeof END | 'webSearch' {
+export function rotaAposGrade(
+  state: Pick<ResearchStateType, 'sufficient' | 'iterations'>,
+): typeof END | 'webSearch' {
   if (state.sufficient) return END;
   if (state.iterations >= MAX_ITERATIONS) return END;
   return 'webSearch';

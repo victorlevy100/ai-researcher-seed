@@ -32,7 +32,10 @@ describe('nó grade', () => {
   it('devolve sufficient true e conta uma iteração', async () => {
     const llm = fakeLlm({ sufficient: true, missingAspects: [] });
 
-    const resultado = await makeGradeNode(llm)({ question: 'Qual o lucro da Petrobras no 2T25?', documents: [documento] });
+    const resultado = await makeGradeNode(llm)({
+      question: 'Qual o lucro da Petrobras no 2T25?',
+      documents: [documento],
+    });
 
     expect(resultado).toEqual({ sufficient: true, missingAspects: [], iterations: 1 });
   });
@@ -40,7 +43,10 @@ describe('nó grade', () => {
   it('repassa o que falta quando o contexto é insuficiente', async () => {
     const llm = fakeLlm({ sufficient: false, missingAspects: ['motivo da queda do lucro'] });
 
-    const resultado = await makeGradeNode(llm)({ question: 'Por que o lucro caiu?', documents: [documento] });
+    const resultado = await makeGradeNode(llm)({
+      question: 'Por que o lucro caiu?',
+      documents: [documento],
+    });
 
     expect(resultado.sufficient).toBe(false);
     expect(resultado.missingAspects).toEqual(['motivo da queda do lucro']);
@@ -49,9 +55,14 @@ describe('nó grade', () => {
   it('envia ao LLM o prompt com a pergunta e os documentos', async () => {
     const llm = fakeLlm({ sufficient: true, missingAspects: [] });
 
-    await makeGradeNode(llm)({ question: 'Qual o lucro da Petrobras no 2T25?', documents: [documento] });
+    await makeGradeNode(llm)({
+      question: 'Qual o lucro da Petrobras no 2T25?',
+      documents: [documento],
+    });
 
-    expect(llm.prompts[0]).toBe(gradePrompt({ question: 'Qual o lucro da Petrobras no 2T25?', documents: [documento] }));
+    expect(llm.prompts[0]).toBe(
+      gradePrompt({ question: 'Qual o lucro da Petrobras no 2T25?', documents: [documento] }),
+    );
   });
 
   it('rejeita saída do LLM fora do schema', async () => {
@@ -73,13 +84,21 @@ describe('gradePrompt', () => {
   it('manda classificar perguntas qualitativas como insuficientes', () => {
     const prompt = gradePrompt({ question: 'x', documents: [] });
 
-    for (const tema of ['motivo', 'notícias', 'fatos relevantes', 'guidance', 'previsão de preço']) {
+    for (const tema of [
+      'motivo',
+      'notícias',
+      'fatos relevantes',
+      'guidance',
+      'previsão de preço',
+    ]) {
       expect(prompt).toContain(tema);
     }
     expect(prompt).toContain('SEMPRE insuficientes');
   });
 
   it('avisa quando nenhum documento foi recuperado', () => {
-    expect(gradePrompt({ question: 'x', documents: [] })).toContain('nenhum documento foi recuperado');
+    expect(gradePrompt({ question: 'x', documents: [] })).toContain(
+      'nenhum documento foi recuperado',
+    );
   });
 });

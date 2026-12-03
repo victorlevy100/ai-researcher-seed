@@ -39,7 +39,10 @@ export type BuscarSimilares = (embedding: number[], topK: number) => Promise<Doc
 
 // Junta listas já recuperadas e fica com as `topK` mais próximas. Ordenar por similaridade
 // decrescente é o mesmo que ordenar pela distância crescente (similaridade = 1 - distância).
-export function combinarPorSimilaridade(listas: DocumentoRecuperado[][], topK: number): DocumentoRecuperado[] {
+export function combinarPorSimilaridade(
+  listas: DocumentoRecuperado[][],
+  topK: number,
+): DocumentoRecuperado[] {
   return listas
     .flat()
     .sort((a, b) => b.similaridade - a.similaridade)
@@ -61,7 +64,11 @@ export async function retrieveSimilar(
   return combinarPorSimilaridade([doCorpus, daWeb], topK);
 }
 
-async function buscarNoCorpus(db: NodePgDatabase, embedding: number[], topK: number): Promise<DocumentoCorpus[]> {
+async function buscarNoCorpus(
+  db: NodePgDatabase,
+  embedding: number[],
+  topK: number,
+): Promise<DocumentoCorpus[]> {
   // cosineDistance gera `embedding <=> '[...]'`. O índice HNSW com vector_cosine_ops
   // (ver schema.ts) só é usado se o ORDER BY usar exatamente esse operador.
   const distancia = cosineDistance(documentos.embedding, embedding);
@@ -85,7 +92,11 @@ async function buscarNoCorpus(db: NodePgDatabase, embedding: number[], topK: num
   return linhas.map((linha) => ({ origem: 'corpus', ...linha }));
 }
 
-async function buscarNaWeb(db: NodePgDatabase, embedding: number[], topK: number): Promise<DocumentoWeb[]> {
+async function buscarNaWeb(
+  db: NodePgDatabase,
+  embedding: number[],
+  topK: number,
+): Promise<DocumentoWeb[]> {
   const distancia = cosineDistance(documentosWeb.embedding, embedding);
 
   const linhas = await db

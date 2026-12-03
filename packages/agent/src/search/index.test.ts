@@ -21,7 +21,9 @@ describe('criarSearchProvider', () => {
   });
 
   it('usa o Serper quando SEARCH_PROVIDER=serper', async () => {
-    expect(await urlChamadaPor({ SEARCH_PROVIDER: 'serper', SERPER_API_KEY: 'k' })).toContain('google.serper.dev');
+    expect(await urlChamadaPor({ SEARCH_PROVIDER: 'serper', SERPER_API_KEY: 'k' })).toContain(
+      'google.serper.dev',
+    );
   });
 
   it('usa o Google Custom Search quando SEARCH_PROVIDER=google', async () => {
@@ -67,12 +69,12 @@ describe('criarSearchProvider', () => {
   });
 
   it('falha dizendo qual variável do Google falta', () => {
-    expect(() => criarSearchProvider({ SEARCH_PROVIDER: 'google', GOOGLE_SEARCH_CX: 'cx' })).toThrow(
-      'GOOGLE_SEARCH_API_KEY não definida',
-    );
-    expect(() => criarSearchProvider({ SEARCH_PROVIDER: 'google', GOOGLE_SEARCH_API_KEY: 'k' })).toThrow(
-      'GOOGLE_SEARCH_CX não definida',
-    );
+    expect(() =>
+      criarSearchProvider({ SEARCH_PROVIDER: 'google', GOOGLE_SEARCH_CX: 'cx' }),
+    ).toThrow('GOOGLE_SEARCH_API_KEY não definida');
+    expect(() =>
+      criarSearchProvider({ SEARCH_PROVIDER: 'google', GOOGLE_SEARCH_API_KEY: 'k' }),
+    ).toThrow('GOOGLE_SEARCH_CX não definida');
   });
 
   it('falha com provedor desconhecido, citando o nome recebido', () => {

@@ -11,7 +11,9 @@ import { mcpHttpPlugin } from './http-plugin.js';
 const app = Fastify({ logger: true });
 app.register(mcpHttpPlugin, { getGraph: getRealGraph });
 
-app.listen({ port: Number(process.env.MCP_HTTP_PORT ?? 3100), host: '0.0.0.0' }).catch((erro: unknown) => {
-  app.log.error(erro);
-  process.exit(1);
-});
+app
+  .listen({ port: Number(process.env.MCP_HTTP_PORT ?? 3100), host: '0.0.0.0' })
+  .catch((erro: unknown) => {
+    app.log.error(erro);
+    process.exit(1);
+  });

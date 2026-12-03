@@ -38,7 +38,12 @@ describe('makeSerperProvider', () => {
   it('mapeia organic[] para SearchResult[]', async () => {
     stubFetch({
       organic: [
-        { title: 'Petrobras divulga resultado', snippet: 'Lucro de R$ 26 bi.', link: 'https://exemplo.com/a', position: 1 },
+        {
+          title: 'Petrobras divulga resultado',
+          snippet: 'Lucro de R$ 26 bi.',
+          link: 'https://exemplo.com/a',
+          position: 1,
+        },
         { title: 'Outra notícia', snippet: 'Texto.', link: 'https://exemplo.com/b', position: 2 },
       ],
     });
@@ -46,7 +51,11 @@ describe('makeSerperProvider', () => {
     const resultados = await makeSerperProvider('k').search('q');
 
     expect(resultados).toEqual([
-      { title: 'Petrobras divulga resultado', snippet: 'Lucro de R$ 26 bi.', url: 'https://exemplo.com/a' },
+      {
+        title: 'Petrobras divulga resultado',
+        snippet: 'Lucro de R$ 26 bi.',
+        url: 'https://exemplo.com/a',
+      },
       { title: 'Outra notícia', snippet: 'Texto.', url: 'https://exemplo.com/b' },
     ]);
   });

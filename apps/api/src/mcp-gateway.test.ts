@@ -11,7 +11,10 @@ async function subir(opcoes: Parameters<typeof build>[0]) {
   return app.listen({ port: 0, host: '127.0.0.1' });
 }
 
-const cabecalhos = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' };
+const cabecalhos = {
+  'Content-Type': 'application/json',
+  Accept: 'application/json, text/event-stream',
+};
 
 function chamarPerguntar(base: string, pergunta: string) {
   return fetch(`${base}/api/mcp`, {
@@ -33,14 +36,19 @@ describe('gateway MCP em /api/mcp', () => {
   });
 
   it('responde a tool perguntar usando o getGraph recebido', async () => {
-    const getGraph = vi.fn<GetGraph>(async () => ({ invoke: async () => ({ answer: 'Receita de R$ 48,7 bilhões [1].' }), stream: async function* () {} }));
+    const getGraph = vi.fn<GetGraph>(async () => ({
+      invoke: async () => ({ answer: 'Receita de R$ 48,7 bilhões [1].' }),
+      stream: async function* () {},
+    }));
     const base = await subir({ getGraph });
 
     const resposta = await chamarPerguntar(base, 'Qual a receita da VALE?');
     const corpo = (await resposta.json()) as { result: { content: unknown } };
 
     expect(resposta.status).toBe(200);
-    expect(corpo.result.content).toEqual([{ type: 'text', text: 'Receita de R$ 48,7 bilhões [1].' }]);
+    expect(corpo.result.content).toEqual([
+      { type: 'text', text: 'Receita de R$ 48,7 bilhões [1].' },
+    ]);
     expect(getGraph).toHaveBeenCalledTimes(1);
   });
 
@@ -67,7 +75,12 @@ describe('gateway MCP em /api/mcp', () => {
   });
 
   it('GET em /api/mcp responde 405', async () => {
-    const base = await subir({ getGraph: async () => ({ invoke: async () => ({ answer: '' }), stream: async function* () {} }) });
+    const base = await subir({
+      getGraph: async () => ({
+        invoke: async () => ({ answer: '' }),
+        stream: async function* () {},
+      }),
+    });
 
     const resposta = await fetch(`${base}/api/mcp`);
 
@@ -83,7 +96,12 @@ describe('gateway MCP em /api/mcp', () => {
   });
 
   it('convive com /api/health no mesmo app', async () => {
-    const base = await subir({ getGraph: async () => ({ invoke: async () => ({ answer: '' }), stream: async function* () {} }) });
+    const base = await subir({
+      getGraph: async () => ({
+        invoke: async () => ({ answer: '' }),
+        stream: async function* () {},
+      }),
+    });
 
     const resposta = await fetch(`${base}/api/health`);
 

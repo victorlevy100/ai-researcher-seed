@@ -10,7 +10,9 @@ function resultado(n: number): SearchResult {
 }
 
 // Fakes: sem rede e sem banco. Guardam o que receberam para o teste conferir.
-function montarFakes(opcoes: { resultadosPorQuery?: SearchResult[]; paginasComFalha?: string[] } = {}) {
+function montarFakes(
+  opcoes: { resultadosPorQuery?: SearchResult[]; paginasComFalha?: string[] } = {},
+) {
   const queries: string[] = [];
   const gravados: NovoDocumentoWeb[][] = [];
   const baixadas: string[] = [];

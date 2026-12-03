@@ -50,7 +50,9 @@ describe('nó answer', () => {
 
     expect(answer).toContain('R$ 26,7 bilhões no 2T25 [1].');
     expect(answer).toContain('Fontes:');
-    expect(answer).toContain('- PETR4, 2T25 (data-base 30/06/2025): https://dados.cvm.gov.br/petr4-2t25');
+    expect(answer).toContain(
+      '- PETR4, 2T25 (data-base 30/06/2025): https://dados.cvm.gov.br/petr4-2t25',
+    );
   });
 
   it('substitui a resposta por aviso fixo quando o LLM tenta recomendar, mantendo as fontes', async () => {
@@ -80,7 +82,11 @@ describe('nó answer', () => {
 
 describe('answerPrompt', () => {
   it('instrui o modelo a nunca recomendar decisão de investimento', () => {
-    const prompt = answerPrompt({ question: 'Devo comprar PETR4?', documents: [], sufficient: true });
+    const prompt = answerPrompt({
+      question: 'Devo comprar PETR4?',
+      documents: [],
+      sufficient: true,
+    });
 
     expect(prompt).toContain('NUNCA recomende');
     expect(prompt).toContain('comprar, vender ou manter');
@@ -103,7 +109,11 @@ describe('answerPrompt', () => {
   });
 
   it('inclui pergunta, período e data-base dos documentos', () => {
-    const prompt = answerPrompt({ question: 'Qual o lucro?', documents: [corpus, web], sufficient: true });
+    const prompt = answerPrompt({
+      question: 'Qual o lucro?',
+      documents: [corpus, web],
+      sufficient: true,
+    });
 
     expect(prompt).toContain('Qual o lucro?');
     expect(prompt).toContain('PETR4');

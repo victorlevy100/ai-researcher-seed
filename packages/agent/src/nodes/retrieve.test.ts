@@ -35,7 +35,10 @@ describe('nó retrieve', () => {
   it('gera o embedding da pergunta e devolve os documentos encontrados', async () => {
     const { chamadas, embeddings, buscar } = montarFakes();
 
-    const resultado = await makeRetrieveNode(embeddings, buscar)({ question: 'Qual o lucro da Petrobras?' });
+    const resultado = await makeRetrieveNode(
+      embeddings,
+      buscar,
+    )({ question: 'Qual o lucro da Petrobras?' });
 
     expect(chamadas.textos).toEqual(['Qual o lucro da Petrobras?']);
     expect(chamadas.buscas[0]?.vetor).toEqual([0.1, 0.2, 0.3]);

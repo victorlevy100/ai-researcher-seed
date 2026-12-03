@@ -46,7 +46,10 @@ export function makeWebSearchNode({
 }: WebSearchDependencias) {
   // Uma página → seus chunks já com embedding. Qualquer falha (fora do ar, timeout,
   // sem texto) vira lista vazia: perder uma página não pode derrubar o nó.
-  async function processarResultado(query: string, resultado: SearchResult): Promise<NovoDocumentoWeb[]> {
+  async function processarResultado(
+    query: string,
+    resultado: SearchResult,
+  ): Promise<NovoDocumentoWeb[]> {
     try {
       const texto = extrairTexto(await baixarHtml(resultado.url));
       const chunks = dividirEmChunks(texto);
