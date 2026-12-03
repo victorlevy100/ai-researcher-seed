@@ -3,6 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./search": "./dist/search/index.js",
+    "./real-graph": "./dist/real-graph.js"
+  },
   "scripts": {
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=../../.env node_modules/drizzle-kit/bin.cjs migrate",
@@ -12,7 +16,9 @@
     "seed": "tsx --env-file-if-exists=../../.env src/seed/run.ts"
   },
   "dependencies": {
+    "@langchain/google-genai": "2.3.8",
     "@langchain/google-vertexai": "2.3.7",
+    "@langchain/langgraph": "1.7.6",
     "drizzle-orm": "0.45.4",
     "pg": "8.22.0",
     "zod": "4.4.3"
