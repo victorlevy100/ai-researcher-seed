@@ -40,3 +40,24 @@ export const documentos = pgTable(
     index('documentos_embedding_hnsw_idx').using('hnsw', tabela.embedding.op('vector_cosine_ops')),
   ],
 );
+
+// Enriquecimento vindo da busca web: um chunk de página por linha. Diferente de `documentos`,
+// estas linhas expiram (expiresAt) — notícia envelhece, indicador trimestral não.
+export const documentosWeb = pgTable(
+  'documentos_web',
+  {
+    id: serial('id').primaryKey(),
+    query: text('query').notNull(), // a query que levou até esta página
+    title: text('title').notNull(),
+    content: text('content').notNull(), // o chunk (~1000 caracteres), que é o que vira embedding
+    sourceUrl: text('source_url').notNull(),
+    fetchedAt: timestamp('fetched_at', { withTimezone: true }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    embedding: vector('embedding', { dimensions: DIMENSOES_EMBEDDING }).notNull(),
+  },
+  (tabela) => [
+    // Para apagar os chunks antigos de uma URL antes de gravar a versão nova.
+    index('documentos_web_source_url_idx').on(tabela.sourceUrl),
+    index('documentos_web_embedding_hnsw_idx').using('hnsw', tabela.embedding.op('vector_cosine_ops')),
+  ],
+);

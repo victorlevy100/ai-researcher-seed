@@ -15,6 +15,13 @@
       "when": 1796157599157,
       "tag": "0001_cria_documentos",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796322802647,
+      "tag": "0002_cria_documentos_web",
+      "breakpoints": true
     }
   ]
 }
