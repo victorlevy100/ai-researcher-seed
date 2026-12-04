@@ -2,13 +2,14 @@ import { VertexAIEmbeddings } from '@langchain/google-vertexai';
 import { DIMENSOES_EMBEDDING } from '../db/schema.js';
 
 // Recebe textos, devolve um vetor por texto, na mesma ordem.
-// É a única coisa que o seed sabe sobre embeddings: o modo DEMO troca a função inteira
-// por uma que não toca a rede, sem mexer em mais nada.
+// É a única coisa que o seed sabe sobre embeddings.
 export type GeradorDeEmbeddings = (textos: string[]) => Promise<number[][]>;
 
-// Cliente real: Vertex AI, autenticado por Application Default Credentials
-// (`gcloud auth application-default login` local; a service account no Cloud Run).
-export function criarEmbeddingsVertex(): GeradorDeEmbeddings {
+// Cliente real em lote (`embedDocuments`): Vertex AI, autenticado por Application Default
+// Credentials (`gcloud auth application-default login` local; a service account no Cloud Run).
+// Só o seed usa esta função, e por isso ela NÃO tem versão demo: o seed grava no banco, e
+// vetores falsos corromperiam o índice. Quem cuida do modo DEMO no grafo é `criarEmbeddings`.
+export function criarEmbeddingsReal(): GeradorDeEmbeddings {
   const model = process.env.MODEL_EMBEDDING;
   if (!model) {
     throw new Error('MODEL_EMBEDDING não definida. Copie .env.example para .env.');

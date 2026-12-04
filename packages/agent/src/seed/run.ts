@@ -2,7 +2,8 @@ import { fileURLToPath } from 'node:url';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { lerDocumentosDoCorpus } from './documento-corpus.js';
-import { conferirEmbeddings, criarEmbeddingsVertex, dividirEmLotes } from './embeddings.js';
+import { modoDemo } from '../demo/modo-demo.js';
+import { conferirEmbeddings, criarEmbeddingsReal, dividirEmLotes } from './embeddings.js';
 import { gravarDocumentos } from './gravar.js';
 
 const TAMANHO_DO_LOTE = 10;
@@ -11,6 +12,11 @@ const DIRETORIO_DO_CORPUS = fileURLToPath(
 );
 
 async function main(): Promise<void> {
+  // O seed grava embeddings de verdade no banco. Com DEMO=true o grafo usa fixtures, então
+  // um .env de gravação esquecido ligado não pode levar este processo a popular o índice errado.
+  if (modoDemo()) {
+    throw new Error('O seed não roda com DEMO=true. Defina DEMO=false (ou remova) e rode de novo.');
+  }
   if (!process.env.DATABASE_URL) {
     throw new Error('DATABASE_URL não definida. Copie .env.example para .env.');
   }
@@ -19,8 +25,7 @@ async function main(): Promise<void> {
   const documentos = await lerDocumentosDoCorpus(DIRETORIO_DO_CORPUS);
   console.log(`${documentos.length} documentos lidos e validados.`);
 
-  // Aqui é o ponto de troca do modo DEMO: um gerador fake no lugar do Vertex.
-  const gerarEmbeddings = criarEmbeddingsVertex();
+  const gerarEmbeddings = criarEmbeddingsReal();
 
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   const db = drizzle(pool);
