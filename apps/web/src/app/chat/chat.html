@@ -6,38 +6,95 @@
     </div>
   </header>
 
-  <main class="messages" role="log" aria-live="polite" aria-label="Conversa"></main>
+  <p class="disclaimer-bar">
+    Este assistente apresenta informações públicas, não recomendação de investimento.
+  </p>
 
-  <div class="composer-wrap">
-    <div class="composer">
-      <label class="visually-hidden" for="pergunta">Pergunta</label>
-      <textarea
-        id="pergunta"
-        class="input"
-        rows="1"
-        placeholder="Pergunte sobre indicadores das empresas da B3…"
-      ></textarea>
-      <button class="send" type="button" aria-label="Enviar mensagem">
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.4"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
+  <div class="body">
+    <div class="conversation">
+      <main class="messages" role="log" aria-live="polite" aria-label="Conversa">
+        @for (mensagem of conversa(); track mensagem.id) { @if (mensagem.role === 'user') {
+        <div class="message message--user">{{ mensagem.text }}</div>
+        } @else {
+        <div
+          class="message message--assistant"
+          [class.message--error]="mensagem.status === 'error'"
+          [attr.aria-busy]="mensagem.status === 'pending' || mensagem.status === 'streaming'"
         >
-          <path d="M12 19V5" />
-          <path d="M5 12l7-7 7 7" />
-        </svg>
-      </button>
+          @if (mensagem.status === 'pending') {
+          <p class="thinking">Pensando…</p>
+          } @else {
+          <p class="answer">{{ mensagem.body }}</p>
+          } @if (mensagem.citations.length > 0) {
+          <section class="sources" aria-label="Fontes">
+            <h2 class="sources__title">Fontes</h2>
+            <ul class="sources__list">
+              @for (citacao of mensagem.citations; track citacao.url) {
+              <li class="source">
+                <a
+                  class="source__link"
+                  [href]="citacao.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >{{ citacao.label }} ↗</a
+                >
+                <span class="source__meta">
+                  @if (citacao.period) {
+                  <span class="source__period">{{ citacao.period }}</span>
+                  · } {{ citacao.origin }}
+                </span>
+              </li>
+              }
+            </ul>
+          </section>
+          }
+        </div>
+        } }
+      </main>
+
+      <div class="composer-wrap">
+        <div class="composer">
+          <label class="visually-hidden" for="pergunta">Pergunta</label>
+          <textarea
+            id="pergunta"
+            class="input"
+            rows="1"
+            placeholder="Pergunte sobre indicadores das empresas da B3…"
+            [value]="question()"
+            (input)="atualizarPergunta($event)"
+            (keydown)="aoTeclar($event)"
+          ></textarea>
+          <button
+            class="send"
+            type="button"
+            aria-label="Enviar mensagem"
+            [disabled]="!podeEnviar()"
+            (click)="enviar()"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 19V5" />
+              <path d="M5 12l7-7 7 7" />
+            </svg>
+          </button>
+        </div>
+
+        <p class="disclaimer">
+          <b>Informativo, não é recomendação.</b> O AI Researcher não sugere compra, venda ou
+          manutenção de ativos. Toda resposta cita fonte e data-base.
+        </p>
+      </div>
     </div>
 
-    <p class="disclaimer">
-      <b>Informativo, não é recomendação.</b> O AI Researcher não sugere compra, venda ou manutenção
-      de ativos. Toda resposta cita fonte e data-base.
-    </p>
+    <app-graph-panel class="side" />
   </div>
 </div>

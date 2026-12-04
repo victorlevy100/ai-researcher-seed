@@ -1,37 +1,36 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { App } from './app';
+import { routes } from './app.routes';
 
 describe('App', () => {
-  let httpMock: HttpTestingController;
-
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
-
-    httpMock = TestBed.inject(HttpTestingController);
   });
 
   it('should create the app', () => {
     const fixture = TestBed.createComponent(App);
-    fixture.detectChanges();
     expect(fixture.componentInstance).toBeTruthy();
-    httpMock.expectOne('/api/health').flush({ status: 'ok', database: 'ok' });
   });
 
-  it('renderiza o status vindo de /api/health, sem tocar rede de verdade', async () => {
-    const fixture = TestBed.createComponent(App);
-    fixture.detectChanges();
+  it('rota "" renderiza o Chat', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/');
+    expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('app-chat');
+  });
 
-    httpMock.expectOne('/api/health').flush({ status: 'ok', database: 'ok' });
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('status: ok');
-    expect(compiled.textContent).toContain('database: ok');
+  it('rota "health" renderiza o Health', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/health');
+    expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('app-health');
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/health')
+      .flush({ status: 'ok', database: 'ok' });
   });
 });

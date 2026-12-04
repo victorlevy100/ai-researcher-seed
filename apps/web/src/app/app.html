@@ -1,11 +1,1 @@
-<app-chat />
-
-<p class="health" role="status">
-  @if (health.isLoading()) {
-  Consultando /api/health...
-  } @else if (health.error()) {
-  Não foi possível consultar /api/health.
-  } @else if (health.value(); as value) {
-  status: {{ value.status }} · database: {{ value.database }}
-  }
-</p>
+<router-outlet />

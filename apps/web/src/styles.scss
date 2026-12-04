@@ -72,3 +72,18 @@ body {
   color: var(--text-primary);
   font-family: var(--font-sans);
 }
+
+/* Animação do anel das etapas em execução (pipeline). */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+  }
+}

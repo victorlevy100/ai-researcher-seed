@@ -46,6 +46,44 @@
   letter-spacing: 0.2px;
 }
 
+/* ── Corpo: conversa + painel do pipeline ─────── */
+/* ── Faixa de disclaimer fixa ───────────────────── */
+/* Sempre renderizada: sem @if, sem fechar. flex: none a mantém fora do scroll. */
+.disclaimer-bar {
+  flex: none;
+  margin: 0;
+  padding: 8px 24px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--line-subtle);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.conversation {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.side {
+  flex: none;
+}
+
+/* Abaixo de 900px o painel some; o disclaimer mora no composer e continua visível. */
+@media (max-width: 900px) {
+  .side {
+    display: none;
+  }
+}
+
 /* ── Área de mensagens ──────────────────────────── */
 .messages {
   flex: 1;
@@ -58,6 +96,106 @@
   display: flex;
   flex-direction: column;
   gap: 28px;
+}
+
+/* ── Mensagens ──────────────────────────────────── */
+.message--user {
+  align-self: flex-end;
+  max-width: 78%;
+  padding: 12px 16px;
+  background: var(--bg-bubble);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-bubble);
+  font-size: 15px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.message--assistant {
+  min-width: 0;
+  color: var(--text-body);
+}
+
+.answer,
+.thinking {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.thinking {
+  color: var(--text-dim);
+}
+
+.message--error .answer {
+  color: var(--text-dim);
+}
+
+.sources {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line-default);
+}
+
+.sources__title {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.sources__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.source {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.source__link {
+  align-self: flex-start;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition:
+    background-color 0.18s,
+    color 0.18s;
+
+  &:hover {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.source__meta {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.source__period {
+  font-family: var(--font-mono);
+  font-size: 13px;
 }
 
 /* ── Composer + disclaimer ──────────────────────── */
@@ -85,7 +223,9 @@
 
 .input {
   flex: 1;
-  height: 24px;
+  /* 24px de uma linha (15px × 1.5 arredondado) + 12px de padding: com box-sizing border-box,
+     24px no total deixava só 12px de conteúdo e a textarea ganhava barra de rolagem. */
+  height: 36px;
   max-height: 120px;
   padding: 6px 0;
   resize: none;
@@ -124,6 +264,13 @@
   &:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    filter: none;
+    transform: none;
   }
 }
 
