@@ -147,3 +147,7 @@ vite.config.ts.timestamp-*
 
 # Angular
 .angular/
+
+# Playwright
+playwright-report/
+test-results/
