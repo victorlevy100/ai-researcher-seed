@@ -1,4 +1,5 @@
 import { getRealGraph } from '@hero/agent/real-graph';
+import { orcamentoDeTokens } from '@hero/agent/budget';
 import { metricsRegistry } from '@hero/agent/metrics';
 import { iniciarTracing } from '@hero/agent/tracing';
 import { build } from './app.js';
@@ -13,6 +14,7 @@ const app = build({
   getChatGraph: getRealGraph,
   getMcpGraph: getRealGraph,
   metricsRegistry,
+  orcamento: orcamentoDeTokens,
 });
 
 app.listen({ port: Number(process.env.PORT ?? 3000), host: '0.0.0.0' }).catch((error) => {

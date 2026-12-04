@@ -1,6 +1,7 @@
 import { BaseCallbackHandler } from '@langchain/core/callbacks/base';
 import { isAIMessage } from '@langchain/core/messages';
 import type { ChatGeneration, LLMResult } from '@langchain/core/outputs';
+import { orcamentoDeTokens } from '../budget/orcamento-diario.js';
 import { llmCostUsdTotal, llmTokensTotal } from './registry.js';
 import { buscarPreco, calcularCustoUsd, type PrecoPorMilhao } from './precos.js';
 
@@ -21,7 +22,11 @@ export class MetricsCallback extends BaseCallbackHandler {
 
   private readonly emAndamento = new Map<string, ChamadaEmAndamento>();
 
-  constructor(private readonly tabelaDePrecos?: Record<string, PrecoPorMilhao>) {
+  // `orcamento` recebe os MESMOS tokens que vão para `llm_tokens_total`; por padrão, o do processo.
+  constructor(
+    private readonly tabelaDePrecos?: Record<string, PrecoPorMilhao>,
+    private readonly orcamento: { registrar(tokens: number): void } = orcamentoDeTokens,
+  ) {
     super();
   }
 
@@ -90,6 +95,7 @@ export class MetricsCallback extends BaseCallbackHandler {
     llmTokensTotal.inc({ node, model, kind: 'input' }, input);
     llmTokensTotal.inc({ node, model, kind: 'output' }, output);
     if (reasoning > 0) llmTokensTotal.inc({ node, model, kind: 'reasoning' }, reasoning);
+    this.orcamento.registrar(input + output + reasoning);
 
     const preco = buscarPreco(model, this.tabelaDePrecos);
     if (!preco) {

@@ -2,22 +2,30 @@ import type { FastifyPluginAsync } from 'fastify';
 import type { GetGraph } from '@hero/agent/real-graph';
 import { chatRequestSchema, type ChatEvent } from '@hero/contracts';
 import { traduzirChunk } from './chat-event.js';
+import { OrcamentoDiarioEsgotadoError, type OrcamentoDeTokens } from '../orcamento.js';
 
 // A rota recebe o `getGraph`, não o grafo: é o mesmo `getGraph` que o /api/mcp recebe, então os
 // dois usam a mesma instância (um SearchProvider, um circuit breaker). Os testes entregam um
 // `getGraph` que devolve um fake sem LLM nem Postgres.
 export interface ChatRouteOptions {
   getGraph: GetGraph;
+  // Sem orçamento, a rota não limita tokens (testes que não tratam disso, ambiente sem DAILY_TOKEN_BUDGET).
+  orcamento?: OrcamentoDeTokens;
 }
 
 function escreverEvento(raw: NodeJS.WritableStream, evento: ChatEvent): void {
   raw.write(`event: ${evento.type}\ndata: ${JSON.stringify(evento)}\n\n`);
 }
 
-const chatRoute: FastifyPluginAsync<ChatRouteOptions> = async (app, { getGraph }) => {
+const chatRoute: FastifyPluginAsync<ChatRouteOptions> = async (app, { getGraph, orcamento }) => {
   app.post('/chat', async (request, reply) => {
     // Corpo inválido lança ZodError; o error handler central responde 400 (o stream ainda não começou).
     const corpo = chatRequestSchema.parse(request.body);
+
+    // Orçamento diário de tokens: checado AQUI, antes do `hijack` e do `writeHead`. Depois que o primeiro
+    // byte do SSE sai, o status 200 já foi enviado e não dá mais para responder 429.
+    if (orcamento?.excedido())
+      throw new OrcamentoDiarioEsgotadoError(orcamento.segundosAteReinicio());
 
     // Daqui em diante escrevemos direto no socket; `hijack` diz ao Fastify para não responder.
     reply.hijack();

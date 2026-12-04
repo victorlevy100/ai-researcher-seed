@@ -2,6 +2,7 @@ import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
 import { CircuitoAbertoError } from '@hero/agent/search';
 import type { ProblemDetails } from '@hero/contracts';
+import { OrcamentoDiarioEsgotadoError } from './orcamento.js';
 
 // Traduz um erro para o problema HTTP que o cliente vai ver.
 // É o único lugar da API que decide status e texto de erro: as rotas só deixam o erro subir.
@@ -29,6 +30,30 @@ function paraProblema(erro: unknown): {
         detail: `A busca na web está temporariamente indisponível. Tente novamente em ${erro.segundosParaTentarDeNovo}s.`,
       },
       headers: { 'Retry-After': String(erro.segundosParaTentarDeNovo) },
+    };
+  }
+
+  if (erro instanceof OrcamentoDiarioEsgotadoError) {
+    return {
+      problema: {
+        type: 'about:blank',
+        title: 'Orçamento diário esgotado',
+        status: 429,
+        detail: `O limite diário de uso do modelo foi atingido. Tente novamente em ${erro.segundosParaReiniciar}s.`,
+      },
+      headers: { 'Retry-After': String(erro.segundosParaReiniciar) },
+    };
+  }
+
+  // Rate limit (@fastify/rate-limit): o plugin já põe o Retry-After no cabeçalho antes de lançar.
+  if ((erro as FastifyError).statusCode === 429) {
+    return {
+      problema: {
+        type: 'about:blank',
+        title: 'Muitas requisições',
+        status: 429,
+        detail: (erro as FastifyError).message,
+      },
     };
   }
 

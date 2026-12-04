@@ -61,6 +61,16 @@ describe('MetricsCallback', () => {
     expect(await valor('llm_cost_usd_total', base)).toBeCloseTo(0.0032, 10);
   });
 
+  it('alimenta o orçamento diário com os mesmos tokens contados nas métricas', async () => {
+    const registrados: number[] = [];
+    const cb = new MetricsCallback(TABELA, { registrar: (n) => registrados.push(n) });
+    iniciar(cb, 'r1', { langgraph_node: 'answer', ls_model_name: 'modelo-teste' });
+    cb.handleLLMEnd(resultado({ input: 100, output: 50, total: 400 }), 'r1');
+
+    // input 100 + output 50 + reasoning 250 = o total do provedor
+    expect(registrados).toEqual([400]);
+  });
+
   it('correlaciona por runId: chamadas intercaladas não se misturam', async () => {
     const cb = new MetricsCallback(TABELA);
     iniciar(cb, 'a', { langgraph_node: 'grade', ls_model_name: 'modelo-teste' });

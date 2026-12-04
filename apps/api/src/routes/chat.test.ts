@@ -179,4 +179,45 @@ describe('traduzirChunk', () => {
       documents: [{ origem: 'web', titulo: 'Notícia', sourceUrl: 'https://x/n' }],
     });
   });
+
+  describe('orçamento diário de tokens', () => {
+    const orcamento = (excedido: boolean) => ({
+      excedido: () => excedido,
+      segundosAteReinicio: () => 3600,
+    });
+
+    it('esgotado: responde 429 em problem+json ANTES de abrir o SSE e sem tocar o grafo', async () => {
+      let grafoFoiObtido = false;
+      const getChatGraph: GetGraph = async () => {
+        grafoFoiObtido = true;
+        return grafoFake(chunksCompletos)();
+      };
+      const app = build({ getChatGraph, orcamento: orcamento(true) });
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/chat',
+        payload: { question: 'Qual o lucro da PETR4?' },
+      });
+
+      expect(response.statusCode).toBe(429);
+      expect(response.headers['content-type']).toContain('application/problem+json');
+      expect(response.headers['retry-after']).toBe('3600');
+      expect(response.body).not.toContain('event:');
+      expect(grafoFoiObtido).toBe(false);
+    });
+
+    it('com orçamento disponível, responde normalmente', async () => {
+      const app = build({ getChatGraph: grafoFake(chunksCompletos), orcamento: orcamento(false) });
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/chat',
+        payload: { question: 'Qual o lucro da PETR4?' },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.headers['content-type']).toContain('text/event-stream');
+    });
+  });
 });
