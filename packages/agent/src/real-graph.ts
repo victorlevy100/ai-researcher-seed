@@ -10,6 +10,7 @@ import { buildGraph, type GraphDeps, type ResearchStateType } from './graph.js';
 import { makeAnswerNode, type GeradorDeTexto } from './nodes/answer.js';
 import { gradeResult } from './nodes/grade.js';
 import { criarBaixarHtml, criarSearchProvider } from './search/index.js';
+import { criarLangfuseCallbacks, enviarSpansPendentes, type CallbacksDeTrace } from './tracing.js';
 
 // O que quem consome o agente precisa dele: uma pergunta entra e a resposta final sai, já citada
 // e passada pelo filtro de recomendação. Há duas formas de consumir, sobre o MESMO grafo:
@@ -47,7 +48,12 @@ function extrairTexto(conteudo: unknown): string {
 
 // Tudo o que muda entre o grafo real e o de demonstração: as dependências do grafo e o
 // gerador de texto do `answer`. O resto de `construirGrafoReal` é igual nos dois modos.
-type Dependencias = { deps: GraphDeps; geradorDeTexto: GeradorDeTexto };
+// O gerador é uma função porque o `answer` roda fora do grafo e precisa receber, a cada pergunta,
+// o handler de trace daquela pergunta: assim a chamada ao LLM da resposta aparece no Langfuse.
+type Dependencias = {
+  deps: GraphDeps;
+  criarGeradorDeTexto: (callbacks: CallbacksDeTrace) => GeradorDeTexto;
+};
 
 // Dependências de verdade: Postgres + Vertex AI (embeddings) + Gemini (grade e answer) + busca web.
 function dependenciasReais(): Dependencias {
@@ -85,9 +91,10 @@ function dependenciasReais(): Dependencias {
         baixarHtml: criarBaixarHtml(),
       },
     },
-    geradorDeTexto: {
-      invoke: async (prompt) => extrairTexto((await llmResposta.invoke(prompt)).content),
-    },
+    criarGeradorDeTexto: (callbacks) => ({
+      invoke: async (prompt) =>
+        extrairTexto((await llmResposta.invoke(prompt, { callbacks })).content),
+    }),
   };
 }
 
@@ -108,37 +115,51 @@ function dependenciasDemo(): Dependencias {
         baixarHtml: criarBaixarHtml(),
       },
     },
-    geradorDeTexto: criarAnswerLlmDemo(),
+    criarGeradorDeTexto: () => criarAnswerLlmDemo(),
   };
 }
 
 // Monta o grafo: o de verdade, ou o de demonstração quando DEMO=true. Só é chamada por `getRealGraph`.
 async function construirGrafoReal(): Promise<Grafo> {
-  const { deps, geradorDeTexto } = modoDemo() ? dependenciasDemo() : dependenciasReais();
+  const { deps, criarGeradorDeTexto } = modoDemo() ? dependenciasDemo() : dependenciasReais();
   const grafo = buildGraph(deps);
-  const answer = makeAnswerNode(geradorDeTexto);
 
   return {
     // O `answer` ainda não é um nó do grafo: roda sobre o estado final, depois de retrieve → grade → webSearch.
-    invoke: async ({ question }) => answer(await grafo.invoke({ question })),
+    // Um handler de trace por chamada, repassado ao grafo e ao `answer`. Sem as chaves do Langfuse a lista vem vazia.
+    invoke: async ({ question }) => {
+      const callbacks = criarLangfuseCallbacks();
+      const answer = makeAnswerNode(criarGeradorDeTexto(callbacks));
+      try {
+        return await answer(await grafo.invoke({ question }, { callbacks }));
+      } finally {
+        enviarSpansPendentes();
+      }
+    },
 
     // Mesmo percurso do `invoke`, mas emitindo um chunk por nó. Pede dois modos ao LangGraph:
     // `updates` (o que cada nó acabou de produzir, repassado a quem consome) e `values` (o estado
     // completo, de que só o último importa: é ele que o `answer` lê). Depois do último nó do
     // grafo, o `answer` roda e emite o seu próprio chunk, no mesmo formato dos outros.
     stream: async function* ({ question }) {
+      const callbacks = criarLangfuseCallbacks();
+      const answer = makeAnswerNode(criarGeradorDeTexto(callbacks));
       let estadoFinal: ResearchStateType | undefined;
 
-      for await (const [modo, chunk] of await grafo.stream(
-        { question },
-        { streamMode: ['updates', 'values'] },
-      )) {
-        if (modo === 'updates') yield chunk as GraphChunk;
-        else estadoFinal = chunk as ResearchStateType;
-      }
+      try {
+        for await (const [modo, chunk] of await grafo.stream(
+          { question },
+          { streamMode: ['updates', 'values'], callbacks },
+        )) {
+          if (modo === 'updates') yield chunk as GraphChunk;
+          else estadoFinal = chunk as ResearchStateType;
+        }
 
-      if (!estadoFinal) throw new Error('o grafo terminou sem emitir estado');
-      yield { answer: await answer(estadoFinal) };
+        if (!estadoFinal) throw new Error('o grafo terminou sem emitir estado');
+        yield { answer: await answer(estadoFinal) };
+      } finally {
+        enviarSpansPendentes();
+      }
     },
   };
 }

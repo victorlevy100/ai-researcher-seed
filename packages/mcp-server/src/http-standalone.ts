@@ -1,6 +1,11 @@
 import { getRealGraph } from '@hero/agent/real-graph';
+import { iniciarTracing } from '@hero/agent/tracing';
 import Fastify from 'fastify';
 import { mcpHttpPlugin } from './http-plugin.js';
+
+// Registra o tracing do Langfuse uma vez neste processo. Sem LANGFUSE_PUBLIC_KEY/LANGFUSE_SECRET_KEY
+// não faz nada, e nunca impede o processo de subir.
+iniciarTracing();
 
 // Servidor MCP HTTP standalone: o mesmo plugin que o apps/api registra em /api/mcp,
 // aqui em /mcp e com porta própria. Serve clientes MCP remotos que não passam pelo Angular.
