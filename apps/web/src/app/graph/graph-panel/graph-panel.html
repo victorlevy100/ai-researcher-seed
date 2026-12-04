@@ -1,0 +1,54 @@
+<aside class="panel" aria-label="Pipeline de raciocínio">
+  <h2 class="panel__title">Pipeline de raciocínio</h2>
+  <p class="panel__subtitle">retrieve → grade → search → answer</p>
+
+  @if (usouWebSearch()) {
+  <div class="banner" role="note">
+    <svg
+      class="banner__icon"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="7" />
+      <path d="M21 21l-4.3-4.3" />
+    </svg>
+    <p>
+      <b>Contexto local insuficiente.</b> A base da CVM não trouxe o bastante para responder, então
+      o agente buscou na web.
+    </p>
+  </div>
+  } @if (etapas().length === 0) {
+  <p class="empty">Faça uma pergunta para acompanhar as etapas.</p>
+  } @else {
+  <ol class="steps">
+    @for (etapa of etapas(); track $index) {
+    <li
+      class="step"
+      [class.running]="etapa.status === 'running'"
+      [class.done]="etapa.status === 'done'"
+    >
+      <span class="dot" aria-hidden="true">
+        @if (etapa.status === 'done') { ✓ } @else { {{ $index + 1 }} }
+      </span>
+      <div class="step__text">
+        <div class="step__head">
+          <span class="step__name">{{ etapa.rotulo }}</span>
+          <span class="badge">{{ etapa.status === 'running' ? 'executando' : 'concluído' }}</span>
+        </div>
+        <p class="step__meta">
+          {{ etapa.descricao }} @if (etapa.duracao) { ·
+          <span class="step__duration">{{ etapa.duracao }}</span> }
+        </p>
+      </div>
+    </li>
+    }
+  </ol>
+  }
+</aside>
