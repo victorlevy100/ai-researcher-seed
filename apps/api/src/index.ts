@@ -1,4 +1,5 @@
 import { getRealGraph } from '@hero/agent/real-graph';
+import { metricsRegistry } from '@hero/agent/metrics';
 import { iniciarTracing } from '@hero/agent/tracing';
 import { build } from './app.js';
 
@@ -8,7 +9,11 @@ iniciarTracing();
 
 // `getRealGraph` memoiza o grafo por processo. Passar a MESMA função às duas rotas faz /api/chat e
 // /api/mcp compartilharem uma instância só (um Postgres, um Vertex AI, um circuit breaker).
-const app = build({ getChatGraph: getRealGraph, getMcpGraph: getRealGraph });
+const app = build({
+  getChatGraph: getRealGraph,
+  getMcpGraph: getRealGraph,
+  metricsRegistry,
+});
 
 app.listen({ port: Number(process.env.PORT ?? 3000), host: '0.0.0.0' }).catch((error) => {
   app.log.error(error);

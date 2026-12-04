@@ -1,3 +1,4 @@
+import type { BaseCallbackHandler } from '@langchain/core/callbacks/base';
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
@@ -10,7 +11,8 @@ import { buildGraph, type GraphDeps, type ResearchStateType } from './graph.js';
 import { makeAnswerNode, type GeradorDeTexto } from './nodes/answer.js';
 import { gradeResult } from './nodes/grade.js';
 import { criarBaixarHtml, criarSearchProvider } from './search/index.js';
-import { criarLangfuseCallbacks, enviarSpansPendentes, type CallbacksDeTrace } from './tracing.js';
+import { criarMetricsCallback } from './metrics/metrics-callback.js';
+import { criarLangfuseCallbacks, enviarSpansPendentes } from './tracing.js';
 
 // O que quem consome o agente precisa dele: uma pergunta entra e a resposta final sai, já citada
 // e passada pelo filtro de recomendação. Há duas formas de consumir, sobre o MESMO grafo:
@@ -52,7 +54,7 @@ function extrairTexto(conteudo: unknown): string {
 // o handler de trace daquela pergunta: assim a chamada ao LLM da resposta aparece no Langfuse.
 type Dependencias = {
   deps: GraphDeps;
-  criarGeradorDeTexto: (callbacks: CallbacksDeTrace) => GeradorDeTexto;
+  criarGeradorDeTexto: (callbacks: BaseCallbackHandler[]) => GeradorDeTexto;
 };
 
 // Dependências de verdade: Postgres + Vertex AI (embeddings) + Gemini (grade e answer) + busca web.
@@ -93,7 +95,12 @@ function dependenciasReais(): Dependencias {
     },
     criarGeradorDeTexto: (callbacks) => ({
       invoke: async (prompt) =>
-        extrairTexto((await llmResposta.invoke(prompt, { callbacks })).content),
+        extrairTexto(
+          // O `answer` roda fora do grafo, então o LangGraph não informa o nó: dizemos aqui, para
+          // as métricas atribuírem a chamada a `answer` (o MetricsCallback lê `langgraph_node`).
+          (await llmResposta.invoke(prompt, { callbacks, metadata: { langgraph_node: 'answer' } }))
+            .content,
+        ),
     }),
   };
 }
@@ -126,9 +133,10 @@ async function construirGrafoReal(): Promise<Grafo> {
 
   return {
     // O `answer` ainda não é um nó do grafo: roda sobre o estado final, depois de retrieve → grade → webSearch.
-    // Um handler de trace por chamada, repassado ao grafo e ao `answer`. Sem as chaves do Langfuse a lista vem vazia.
+    // Callbacks por chamada, repassados ao grafo e ao `answer`.
     invoke: async ({ question }) => {
-      const callbacks = criarLangfuseCallbacks();
+      // Langfuse (vazio sem chaves) + métricas, somados aqui, no call site; o LangGraph os propaga aos nós.
+      const callbacks = [...criarLangfuseCallbacks(), criarMetricsCallback()];
       const answer = makeAnswerNode(criarGeradorDeTexto(callbacks));
       try {
         return await answer(await grafo.invoke({ question }, { callbacks }));
@@ -142,7 +150,8 @@ async function construirGrafoReal(): Promise<Grafo> {
     // completo, de que só o último importa: é ele que o `answer` lê). Depois do último nó do
     // grafo, o `answer` roda e emite o seu próprio chunk, no mesmo formato dos outros.
     stream: async function* ({ question }) {
-      const callbacks = criarLangfuseCallbacks();
+      // Langfuse (vazio sem chaves) + métricas, somados aqui, no call site; o LangGraph os propaga aos nós.
+      const callbacks = [...criarLangfuseCallbacks(), criarMetricsCallback()];
       const answer = makeAnswerNode(criarGeradorDeTexto(callbacks));
       let estadoFinal: ResearchStateType | undefined;
 
