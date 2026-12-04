@@ -1,0 +1,18 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+/* Status do Bloco C (walking skeleton), mantido discreto até ganhar um lugar definitivo. */
+.health {
+  position: fixed;
+  top: 0;
+  right: 24px;
+  height: 56px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-dim);
+}

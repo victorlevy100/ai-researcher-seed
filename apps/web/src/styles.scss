@@ -1,1 +1,74 @@
-/* You can add global styles to this file, and also import other style files */
+/*
+ * Tokens globais do AI Researcher.
+ * Fonte: sample_ui/AI Researcher — Chat consultor de investimentos.html
+ * Regras de uso: .claude/skills/frontend-design/SKILL.md
+ *
+ * Componentes consomem var(--…). Nenhum hex fora deste arquivo.
+ */
+
+:root {
+  /* Superfícies — da mais funda para a mais elevada */
+  --bg-page: #05080a;
+  --bg-side: #070c0f;
+  --bg-raised: #0a1217;
+  --bg-bubble: #0f1a20;
+  --bg-info: #08242b;
+  --bg-avatar: #071a1f;
+
+  /* Bordas */
+  --line-subtle: #121c22;
+  --line-divider: #16222a;
+  --line-default: #1a2830;
+  --line-strong: #1b2c35;
+  --line-step: #243742;
+  --line-info: #155e6b;
+
+  /* Texto */
+  --text-primary: #e6f1f5;
+  --text-body: #dbe8ee;
+  --text-soft: #bfeaf2;
+  --text-muted: #9fb3bc;
+  --text-dim: #7b909a;
+  --text-faint: #5b7079;
+
+  /* Acentos: ciano = agente/interativo/ativo; lima = somente o botão de envio */
+  --accent: #22d3ee;
+  --accent-soft: #7fd7e6;
+  --accent-ink: #031014;
+  --accent-halo: rgba(34, 211, 238, 0.12);
+  --action: #b6f542;
+  --action-ink: #0a1203;
+
+  --scrim: rgba(2, 5, 7, 0.55);
+
+  /* Tipografia — Inter e JetBrains Mono ainda não são self-hosted; o fallback mantém o layout */
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Forma */
+  --radius-pill: 999px;
+  --radius-bubble: 18px 18px 4px 18px;
+  --radius-card: 16px;
+  --radius-md: 12px;
+  --radius-sm: 10px;
+  --radius-xs: 8px;
+  --radius-tiny: 5px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
