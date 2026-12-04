@@ -1,11 +1,12 @@
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
-import { VertexAIEmbeddings } from '@langchain/google-vertexai';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { gravarDocumentosWeb } from './db/gravar-documentos-web.js';
 import { retrieveSimilar } from './db/retrieve-similar.js';
-import { DIMENSOES_EMBEDDING } from './db/schema.js';
-import { buildGraph, type ResearchStateType } from './graph.js';
+import { criarAnswerLlmDemo, criarBuscarDemo, criarGradeLlmDemo } from './demo/grafo-demo.js';
+import { modoDemo } from './demo/modo-demo.js';
+import { criarEmbeddings } from './embeddings.js';
+import { buildGraph, type GraphDeps, type ResearchStateType } from './graph.js';
 import { makeAnswerNode, type GeradorDeTexto } from './nodes/answer.js';
 import { gradeResult } from './nodes/grade.js';
 import { criarBaixarHtml, criarSearchProvider } from './search/index.js';
@@ -32,17 +33,6 @@ function exigir(nome: string): string {
   return valor;
 }
 
-// Configuração comum aos modelos Vertex: mesma região e mesmo projeto do seed.
-function configuracaoVertex() {
-  return {
-    location: process.env.GOOGLE_CLOUD_LOCATION ?? 'us-central1',
-    // Sem projectId, a biblioteca usa o projeto das credenciais padrão (ADC).
-    ...(process.env.GOOGLE_CLOUD_PROJECT_ID && {
-      authOptions: { projectId: process.env.GOOGLE_CLOUD_PROJECT_ID },
-    }),
-  };
-}
-
 // A resposta do modelo pode vir como texto ou como lista de partes; o nó `answer` só quer texto.
 function extrairTexto(conteudo: unknown): string {
   if (typeof conteudo === 'string') return conteudo;
@@ -55,17 +45,15 @@ function extrairTexto(conteudo: unknown): string {
     .join('');
 }
 
-// Monta o grafo de verdade: Postgres + Vertex AI + busca web. Só é chamada por `getRealGraph`.
-async function construirGrafoReal(): Promise<Grafo> {
+// Tudo o que muda entre o grafo real e o de demonstração: as dependências do grafo e o
+// gerador de texto do `answer`. O resto de `construirGrafoReal` é igual nos dois modos.
+type Dependencias = { deps: GraphDeps; geradorDeTexto: GeradorDeTexto };
+
+// Dependências de verdade: Postgres + Vertex AI (embeddings) + Gemini (grade e answer) + busca web.
+function dependenciasReais(): Dependencias {
   const pool = new Pool({ connectionString: exigir('DATABASE_URL') });
   const db = drizzle(pool);
-  const vertex = configuracaoVertex();
-
-  const embeddings = new VertexAIEmbeddings({
-    model: exigir('MODEL_EMBEDDING'),
-    dimensions: DIMENSOES_EMBEDDING,
-    ...vertex,
-  });
+  const embeddings = criarEmbeddings();
 
   // `grade` é classificação com saída estruturada: valida contra o mesmo schema que o nó usa.
   // Os modelos de geração usam a Gemini API (AI Studio, chave em GEMINI_API_KEY): a Vertex
@@ -84,21 +72,50 @@ async function construirGrafoReal(): Promise<Grafo> {
     temperature: 0,
     apiKey,
   });
-  const geradorDeTexto: GeradorDeTexto = {
-    invoke: async (prompt) => extrairTexto((await llmResposta.invoke(prompt)).content),
-  };
 
-  const grafo = buildGraph({
-    embeddings,
-    buscar: (vetor, topK) => retrieveSimilar(db, vetor, topK),
-    classificador,
-    webSearch: {
-      searchProvider: criarSearchProvider(),
+  return {
+    deps: {
       embeddings,
-      gravar: (linhas) => gravarDocumentosWeb(db, linhas),
-      baixarHtml: criarBaixarHtml(),
+      buscar: (vetor, topK) => retrieveSimilar(db, vetor, topK),
+      classificador,
+      webSearch: {
+        searchProvider: criarSearchProvider(),
+        embeddings,
+        gravar: (linhas) => gravarDocumentosWeb(db, linhas),
+        baixarHtml: criarBaixarHtml(),
+      },
     },
-  });
+    geradorDeTexto: {
+      invoke: async (prompt) => extrairTexto((await llmResposta.invoke(prompt)).content),
+    },
+  };
+}
+
+// Dependências de demonstração: nenhuma toca rede nem banco, então não exigem DATABASE_URL
+// nem chaves. O `grade` sempre aprova, então o `webSearch` nunca roda; o `gravar` é um no-op
+// só para cumprir o tipo (o provedor e o download de página já são fixtures em search/).
+function dependenciasDemo(): Dependencias {
+  const embeddings = criarEmbeddings();
+  return {
+    deps: {
+      embeddings,
+      buscar: criarBuscarDemo(),
+      classificador: criarGradeLlmDemo(),
+      webSearch: {
+        searchProvider: criarSearchProvider(),
+        embeddings,
+        gravar: async () => {},
+        baixarHtml: criarBaixarHtml(),
+      },
+    },
+    geradorDeTexto: criarAnswerLlmDemo(),
+  };
+}
+
+// Monta o grafo: o de verdade, ou o de demonstração quando DEMO=true. Só é chamada por `getRealGraph`.
+async function construirGrafoReal(): Promise<Grafo> {
+  const { deps, geradorDeTexto } = modoDemo() ? dependenciasDemo() : dependenciasReais();
+  const grafo = buildGraph(deps);
   const answer = makeAnswerNode(geradorDeTexto);
 
   return {

@@ -1,3 +1,4 @@
+import { modoDemo } from '../demo/modo-demo.js';
 import { baixarHtmlDemo, makeDemoSearchProvider } from './demo.js';
 import { makeGoogleCustomSearchProvider } from './google-custom-search.js';
 import { makeSerperProvider } from './serper.js';
@@ -17,12 +18,6 @@ function exigir(env: NodeJS.ProcessEnv, nome: string, provider: string): string 
     throw new Error(`${nome} não definida. O provedor de busca "${provider}" precisa dela.`);
   }
   return valor;
-}
-
-// DEMO=true troca a busca web por fixtures (gravação sem depender do Serper). É lida aqui e
-// em `criarBaixarHtml`, uma vez em cada dependência; serper.ts e pagina-web.ts não sabem do modo demo.
-function modoDemo(env: NodeJS.ProcessEnv): boolean {
-  return env.DEMO === 'true';
 }
 
 // Escolhe o provedor pela variável SEARCH_PROVIDER (default: serper).
