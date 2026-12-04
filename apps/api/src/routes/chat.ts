@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { GetGraph } from '@hero/agent/real-graph';
-import { chatRequestSchema } from '@hero/contracts';
-import { traduzirChunk, type ChatEvent } from './chat-event.js';
+import { chatRequestSchema, type ChatEvent } from '@hero/contracts';
+import { traduzirChunk } from './chat-event.js';
 
 // A rota recebe o `getGraph`, não o grafo: é o mesmo `getGraph` que o /api/mcp recebe, então os
 // dois usam a mesma instância (um SearchProvider, um circuit breaker). Os testes entregam um

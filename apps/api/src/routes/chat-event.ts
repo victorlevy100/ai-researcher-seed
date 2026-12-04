@@ -1,20 +1,7 @@
-// Eventos que a rota /api/chat envia ao navegador, um por nó concluído do grafo.
-// O frontend discrimina pelo campo `type`.
+import type { ChatEvent, ResumoDocumento } from '@hero/contracts';
 
-export type ResumoDocumento = {
-  origem: 'corpus' | 'web';
-  // "PETR4 2T25" para o corpus CVM, título da página para web.
-  titulo: string;
-  sourceUrl: string;
-};
-
-export type ChatEvent =
-  | { type: 'retrieve'; documents: ResumoDocumento[] }
-  | { type: 'grade'; sufficient: boolean; missingAspects: string[]; iterations: number }
-  // `webSearch` não produz campo de estado novo: o evento só avisa que o nó rodou.
-  | { type: 'webSearch' }
-  | { type: 'answer'; answer: string }
-  | { type: 'error'; message: string };
+// A rota /api/chat traduz cada chunk do grafo em um `ChatEvent` (tipos em `@hero/contracts`,
+// compartilhados com o frontend).
 
 // Com streamMode 'updates', cada chunk do grafo tem a forma { nomeDoNó: updateDoNó }.
 export type GraphChunk = Record<string, unknown>;

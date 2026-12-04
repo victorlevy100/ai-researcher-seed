@@ -8,12 +8,18 @@ import { checkDatabase as defaultCheckDatabase } from './db.js';
 
 export interface BuildOptions {
   checkDatabase?: () => Promise<boolean>;
-  // Um único `getGraph` alimenta /api/chat e /api/mcp. Com a mesma função, os dois usam a mesma
-  // instância do grafo (um SearchProvider, um circuit breaker). Sem ele, nenhuma das duas rotas é registrada.
-  getGraph?: GetGraph;
+  // Cada rota recebe o seu `getGraph`; sem ele, a rota não é registrada. Em produção o `index.ts`
+  // passa a mesma função (`getRealGraph`, memoizada) às duas, para /api/chat e /api/mcp usarem a mesma
+  // instância do grafo (um Postgres, um Vertex AI, um circuit breaker).
+  getChatGraph?: GetGraph;
+  getMcpGraph?: GetGraph;
 }
 
-export function build({ checkDatabase = defaultCheckDatabase, getGraph }: BuildOptions = {}) {
+export function build({
+  checkDatabase = defaultCheckDatabase,
+  getChatGraph,
+  getMcpGraph,
+}: BuildOptions = {}) {
   const app = Fastify({ logger: true });
 
   // Único tratador de erro da API; as rotas registradas abaixo herdam este.
@@ -22,11 +28,9 @@ export function build({ checkDatabase = defaultCheckDatabase, getGraph }: BuildO
   app.register(
     async (api) => {
       api.register(healthRoute, { checkDatabase });
-      if (getGraph) {
-        api.register(chatRoute, { getGraph });
-        // Gateway MCP por Streamable HTTP: vira POST /api/mcp, atrás do mesmo proxy do /api/chat.
-        api.register(mcpHttpPlugin, { getGraph });
-      }
+      if (getChatGraph) api.register(chatRoute, { getGraph: getChatGraph });
+      // Gateway MCP por Streamable HTTP: vira POST /api/mcp, atrás do mesmo proxy do /api/chat.
+      if (getMcpGraph) api.register(mcpHttpPlugin, { getGraph: getMcpGraph });
     },
     { prefix: '/api' },
   );

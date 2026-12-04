@@ -40,7 +40,7 @@ describe('gateway MCP em /api/mcp', () => {
       invoke: async () => ({ answer: 'Receita de R$ 48,7 bilhões [1].' }),
       stream: async function* () {},
     }));
-    const base = await subir({ getGraph });
+    const base = await subir({ getMcpGraph: getGraph });
 
     const resposta = await chamarPerguntar(base, 'Qual a receita da VALE?');
     const corpo = (await resposta.json()) as { result: { content: unknown } };
@@ -62,7 +62,7 @@ describe('gateway MCP em /api/mcp', () => {
     }));
     let grafo: ReturnType<typeof construcoes> | undefined;
     const getGraph: GetGraph = async () => (grafo ??= construcoes());
-    const base = await subir({ getGraph });
+    const base = await subir({ getChatGraph: getGraph, getMcpGraph: getGraph });
 
     await fetch(`${base}/api/chat`, {
       method: 'POST',
@@ -76,7 +76,7 @@ describe('gateway MCP em /api/mcp', () => {
 
   it('GET em /api/mcp responde 405', async () => {
     const base = await subir({
-      getGraph: async () => ({
+      getMcpGraph: async () => ({
         invoke: async () => ({ answer: '' }),
         stream: async function* () {},
       }),
@@ -87,7 +87,7 @@ describe('gateway MCP em /api/mcp', () => {
     expect(resposta.status).toBe(405);
   });
 
-  it('não registra /api/mcp quando não há getGraph', async () => {
+  it('não registra /api/mcp quando não há getMcpGraph', async () => {
     const base = await subir({});
 
     const resposta = await chamarPerguntar(base, 'Qual a receita da VALE?');
@@ -97,7 +97,7 @@ describe('gateway MCP em /api/mcp', () => {
 
   it('convive com /api/health no mesmo app', async () => {
     const base = await subir({
-      getGraph: async () => ({
+      getMcpGraph: async () => ({
         invoke: async () => ({ answer: '' }),
         stream: async function* () {},
       }),

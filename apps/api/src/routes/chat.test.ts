@@ -51,7 +51,7 @@ const chunksCompletos: GraphChunk[] = [
 
 describe('POST /api/chat', () => {
   it('transmite um evento por nó concluído, com os headers de SSE', async () => {
-    const app = build({ getGraph: grafoFake(chunksCompletos) });
+    const app = build({ getChatGraph: grafoFake(chunksCompletos) });
 
     const response = await app.inject({
       method: 'POST',
@@ -94,7 +94,7 @@ describe('POST /api/chat', () => {
         yield* [];
       },
     });
-    const app = build({ getGraph });
+    const app = build({ getChatGraph: getGraph });
 
     await app.inject({
       method: 'POST',
@@ -107,7 +107,7 @@ describe('POST /api/chat', () => {
 
   it('escreve um evento de erro e encerra a conexão quando o grafo falha no meio do stream', async () => {
     const app = build({
-      getGraph: grafoFake([chunksCompletos[0]!], new Error('Vertex fora do ar')),
+      getChatGraph: grafoFake([chunksCompletos[0]!], new Error('Vertex fora do ar')),
     });
 
     const response = await app.inject({
@@ -127,7 +127,7 @@ describe('POST /api/chat', () => {
     const getGraph: GetGraph = async () => {
       throw new Error('DATABASE_URL não definida');
     };
-    const app = build({ getGraph });
+    const app = build({ getChatGraph: getGraph });
 
     const response = await app.inject({
       method: 'POST',
@@ -145,7 +145,7 @@ describe('POST /api/chat', () => {
       chamou = true;
       throw new Error('não deveria ser chamado');
     };
-    const app = build({ getGraph });
+    const app = build({ getChatGraph: getGraph });
 
     const response = await app.inject({
       method: 'POST',
